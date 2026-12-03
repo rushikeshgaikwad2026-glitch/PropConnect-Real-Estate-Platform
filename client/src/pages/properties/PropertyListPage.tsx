@@ -305,8 +305,12 @@ export function PropertyListPage() {
       </div>
 
       <StateNotice
-        tone="warning"
-        title="Stage 2 Non-Persistent Application Preview (PostgreSQL Pending Provisioning)"
+        tone={data?.meta.databaseConnected ? 'info' : 'warning'}
+        title={
+          data?.meta.databaseConnected
+            ? 'PostgreSQL Persistence Active (Local Database)'
+            : 'Stage 2 Non-Persistent Application Preview (PostgreSQL Pending Provisioning)'
+        }
         description={
           data?.meta.notice ??
           'PostgreSQL credentials are not configured yet. Operations below execute against an isolated preview store to verify Stage 2 business rules and UI workflows and are not saved to a permanent database.'

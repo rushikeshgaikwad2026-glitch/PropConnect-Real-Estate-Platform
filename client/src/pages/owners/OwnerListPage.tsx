@@ -289,8 +289,12 @@ export function OwnerListPage() {
 
       {data?.meta ? (
         <StateNotice
-          tone="warning"
-          title="Stage 3 Application Preview (Non-Persistent)"
+          tone={data.meta.databaseConnected ? 'info' : 'warning'}
+          title={
+            data.meta.databaseConnected
+              ? 'PostgreSQL Persistence Active (Local Database)'
+              : 'Stage 3 Application Preview (Non-Persistent)'
+          }
           description={data.meta.notice}
         />
       ) : null}

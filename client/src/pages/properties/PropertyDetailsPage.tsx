@@ -327,8 +327,12 @@ export function PropertyDetailsPage() {
           </div>
 
           <StateNotice
-            tone="warning"
-            title="Stage 2 Application Preview (PostgreSQL Pending)"
+            tone={detail.meta.databaseConnected ? 'info' : 'warning'}
+            title={
+              detail.meta.databaseConnected
+                ? 'PostgreSQL Persistence Active (Metadata-Only Image Storage)'
+                : 'Stage 2 Application Preview (PostgreSQL Pending)'
+            }
             description={detail.meta.notice}
           />
 

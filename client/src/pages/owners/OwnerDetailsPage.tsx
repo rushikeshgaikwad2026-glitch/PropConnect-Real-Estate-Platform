@@ -355,8 +355,12 @@ export function OwnerDetailsPage() {
       </div>
 
       <StateNotice
-        tone="warning"
-        title="Stage 3 Application Preview (Non-Persistent)"
+        tone={detail.meta.databaseConnected ? 'info' : 'warning'}
+        title={
+          detail.meta.databaseConnected
+            ? 'PostgreSQL Persistence Active (Shared Party & Ownership History)'
+            : 'Stage 3 Application Preview (Non-Persistent)'
+        }
         description={detail.meta.notice}
       />
 

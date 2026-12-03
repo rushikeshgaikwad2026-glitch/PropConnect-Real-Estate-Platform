@@ -1,14 +1,17 @@
+import 'dotenv/config';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import express from 'express';
 import { createApp } from './app.ts';
+import { initializeRuntimePersistence } from './services/runtimePersistence.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 const isProduction = process.env.NODE_ENV === 'production';
 
 async function startServer() {
-  const app = createApp();
+  const runtime = await initializeRuntimePersistence();
+  const app = createApp(runtime);
   const clientRoot = path.resolve(import.meta.dirname, '../client');
 
   if (!isProduction) {
@@ -37,12 +40,12 @@ async function startServer() {
 
   app.listen(PORT, HOST, () => {
     console.log(
-      `[PropConnect] Server listening on http://${HOST}:${PORT} (${isProduction ? 'production' : 'development'})`,
+      `[PropConnect] Server listening on http://${HOST}:${PORT} (${isProduction ? 'production' : 'development'}, persistence=${runtime.mode})`,
     );
   });
 }
 
 startServer().catch((err) => {
-  console.error('[PropConnect] Failed to start server:', err);
+  console.error('[PropConnect] Failed to start server:', err instanceof Error ? err.message : err);
   process.exit(1);
 });

@@ -10,6 +10,7 @@
     "build": "npm run build --workspace=client && npx tsc --noEmit -p server/tsconfig.json",
     "lint": "npm run lint --workspace=client",
     "test": "tsx --test server/tests/*.test.ts",
+    "db:seed": "tsx server/db/seedDemoData.ts",
     "start": "NODE_ENV=production tsx server/index.ts",
     "preview": "npm run preview --workspace=client"
   },
