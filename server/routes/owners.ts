@@ -41,7 +41,7 @@ export function createOwnersRouter(
     '/owners',
     requireAuth,
     requirePermission('owner.read'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
         const query: OwnerListQuery = {
@@ -56,7 +56,7 @@ export function createOwnersRouter(
           page: typeof req.query.page === 'string' ? req.query.page : undefined,
           pageSize: typeof req.query.pageSize === 'string' ? req.query.pageSize : undefined,
         };
-        const result = repository.listOwnersDetailed(query, actor);
+        const result = await repository.listOwnersDetailed(query, actor);
         res.json(result);
       } catch (err) {
         next(err);
@@ -69,9 +69,9 @@ export function createOwnersRouter(
     '/owners/duplicates/check',
     requireAuth,
     requireAnyPermission('owner.create', 'owner.update'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
-        const candidates = repository.checkDuplicateParties({
+        const candidates = await repository.checkDuplicateParties({
           displayName:
             typeof req.query.displayName === 'string' ? req.query.displayName : undefined,
           firstName: typeof req.query.firstName === 'string' ? req.query.firstName : undefined,
@@ -102,10 +102,10 @@ export function createOwnersRouter(
     '/owners/properties/lookup',
     requireAuth,
     requirePermission('owner.association.manage'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const search = typeof req.query.search === 'string' ? req.query.search : undefined;
-        const properties = repository.listPropertiesForAssociation(search);
+        const properties = await repository.listPropertiesForAssociation(search);
         res.json({
           meta: repository.getPersistenceMeta(),
           properties,
@@ -121,10 +121,10 @@ export function createOwnersRouter(
     '/owners/:id',
     requireAuth,
     requirePermission('owner.read'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
-        const detail = repository.getOwnerDetails(String(req.params.id), actor);
+        const detail = await repository.getOwnerDetails(String(req.params.id), actor);
         res.json(detail);
       } catch (err) {
         next(err);
@@ -137,11 +137,11 @@ export function createOwnersRouter(
     '/owners',
     requireAuth,
     requirePermission('owner.create'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
         const validated = validateCreateOwner(req.body);
-        const created = repository.createOwner(validated, actor);
+        const created = await repository.createOwner(validated, actor);
         res.status(201).json(created);
       } catch (err) {
         next(err);
@@ -154,13 +154,13 @@ export function createOwnersRouter(
     '/owners/:id',
     requireAuth,
     requirePermission('owner.update'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
         const ownerId = String(req.params.id);
-        const existing = repository.getOwnerDetails(ownerId, actor);
+        const existing = await repository.getOwnerDetails(ownerId, actor);
         const validated = validateUpdateOwner(req.body, existing.owner);
-        const updated = repository.updateOwner(ownerId, validated, actor);
+        const updated = await repository.updateOwner(ownerId, validated, actor);
         res.json(updated);
       } catch (err) {
         next(err);
@@ -173,13 +173,13 @@ export function createOwnersRouter(
     '/owners/:id/status',
     requireAuth,
     requirePermission('owner.status.change'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
         const ownerId = String(req.params.id);
-        const existing = repository.getOwnerDetails(ownerId, actor);
+        const existing = await repository.getOwnerDetails(ownerId, actor);
         const validated = validateChangeOwnerStatus(req.body, existing.owner);
-        const updated = repository.changeOwnerStatus(ownerId, validated, actor);
+        const updated = await repository.changeOwnerStatus(ownerId, validated, actor);
         res.json(updated);
       } catch (err) {
         next(err);
@@ -192,10 +192,10 @@ export function createOwnersRouter(
     '/owners/:id/properties',
     requireAuth,
     requirePermission('owner.read'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
-        const result = repository.getOwnerProperties(String(req.params.id), actor);
+        const result = await repository.getOwnerProperties(String(req.params.id), actor);
         res.json(result);
       } catch (err) {
         next(err);
@@ -207,10 +207,10 @@ export function createOwnersRouter(
     '/owners/:id/ownership-history',
     requireAuth,
     requirePermission('owner.read'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
-        const result = repository.getOwnerProperties(String(req.params.id), actor);
+        const result = await repository.getOwnerProperties(String(req.params.id), actor);
         res.json(result);
       } catch (err) {
         next(err);
@@ -223,10 +223,10 @@ export function createOwnersRouter(
     '/properties/:id/owners',
     requireAuth,
     requireAnyPermission('property.read', 'owner.read'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
-        const result = repository.getPropertyOwners(String(req.params.id), actor);
+        const result = await repository.getPropertyOwners(String(req.params.id), actor);
         res.json(result);
       } catch (err) {
         next(err);
@@ -238,12 +238,16 @@ export function createOwnersRouter(
     '/properties/:id/owners',
     requireAuth,
     requirePermission('owner.association.manage'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
         const propertyId = String(req.params.id);
         const validated = validateCreateOwnerPropertyAssociation(req.body);
-        const result = repository.createPropertyOwnerAssociation(propertyId, validated, actor);
+        const result = await repository.createPropertyOwnerAssociation(
+          propertyId,
+          validated,
+          actor,
+        );
         res.status(201).json(result);
       } catch (err) {
         next(err);
@@ -255,12 +259,12 @@ export function createOwnersRouter(
     '/properties/:id/owners/:associationId',
     requireAuth,
     requirePermission('owner.association.manage'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
         const propertyId = String(req.params.id);
         const associationId = String(req.params.associationId);
-        const current = repository.getPropertyOwners(propertyId, actor);
+        const current = await repository.getPropertyOwners(propertyId, actor);
         const existingRow = current.history.find((h) => h.ownerPropertyId === associationId);
         if (!existingRow) {
           throw new AppError(
@@ -270,7 +274,7 @@ export function createOwnersRouter(
           );
         }
         const validated = validateUpdateOwnerPropertyAssociation(req.body, existingRow.effectiveFrom);
-        const result = repository.updatePropertyOwnerAssociation(
+        const result = await repository.updatePropertyOwnerAssociation(
           propertyId,
           associationId,
           validated,

@@ -39,19 +39,23 @@ export function createPropertiesRouter(
     '/properties/owners/lookup',
     requireAuth,
     requirePermission('property.read'),
-    (req: AuthenticatedRequest, res) => {
-      const search = typeof req.query.search === 'string' ? req.query.search : undefined;
-      const simulateEmpty = req.query.ownerDirectory === 'empty';
-      const owners = repository.listOwners({ search, simulateEmpty });
+    async (req: AuthenticatedRequest, res, next) => {
+      try {
+        const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+        const simulateEmpty = req.query.ownerDirectory === 'empty';
+        const owners = await repository.listOwners({ search, simulateEmpty });
 
-      res.json({
-        meta: repository.getPersistenceMeta(),
-        owners,
-        emptyGuidance:
-          owners.length === 0
-            ? 'No registered property owners exist. An owner profile must be registered before creating or associating a property (no owner is fabricated).'
-            : null,
-      });
+        res.json({
+          meta: repository.getPersistenceMeta(),
+          owners,
+          emptyGuidance:
+            owners.length === 0
+              ? 'No registered property owners exist. An owner profile must be registered before creating or associating a property (no owner is fabricated).'
+              : null,
+        });
+      } catch (err) {
+        next(err);
+      }
     },
   );
 
@@ -60,7 +64,7 @@ export function createPropertiesRouter(
     '/properties',
     requireAuth,
     requirePermission('property.read'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const query: PropertyListQuery = {
           search: typeof req.query.search === 'string' ? req.query.search : undefined,
@@ -75,7 +79,7 @@ export function createPropertiesRouter(
           page: typeof req.query.page === 'string' ? req.query.page : undefined,
           pageSize: typeof req.query.pageSize === 'string' ? req.query.pageSize : undefined,
         };
-        const result = repository.listProperties(query);
+        const result = await repository.listProperties(query);
         res.json(result);
       } catch (err) {
         next(err);
@@ -88,10 +92,10 @@ export function createPropertiesRouter(
     '/properties/:id',
     requireAuth,
     requirePermission('property.read'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
-        const details = repository.getPropertyDetails(String(req.params.id), actor);
+        const details = await repository.getPropertyDetails(String(req.params.id), actor);
         res.json(details);
       } catch (err) {
         next(err);
@@ -104,12 +108,12 @@ export function createPropertiesRouter(
     '/properties',
     requireAuth,
     requirePermission('property.create'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
         const validated = validateCreateProperty(req.body);
         const simulateEmptyOwners = req.query.ownerDirectory === 'empty';
-        const created = repository.createProperty(validated, actor, {
+        const created = await repository.createProperty(validated, actor, {
           simulateEmptyOwners,
         });
         res.status(201).json(created);
@@ -124,13 +128,13 @@ export function createPropertiesRouter(
     '/properties/:id',
     requireAuth,
     requirePermission('property.update'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
         const propertyId = String(req.params.id);
-        const existing = repository.getPropertyDetails(propertyId, actor);
+        const existing = await repository.getPropertyDetails(propertyId, actor);
         const validated = validateUpdateProperty(req.body, existing.property);
-        const updated = repository.updateProperty(propertyId, validated, actor);
+        const updated = await repository.updateProperty(propertyId, validated, actor);
         res.json(updated);
       } catch (err) {
         next(err);
@@ -143,13 +147,13 @@ export function createPropertiesRouter(
     '/properties/:id/status',
     requireAuth,
     requirePermission('property.status.change'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
         const propertyId = String(req.params.id);
-        const existing = repository.getPropertyDetails(propertyId, actor);
+        const existing = await repository.getPropertyDetails(propertyId, actor);
         const validated = validateStatusTransition(req.body, existing.property, actor.roleCode);
-        const updated = repository.changePropertyStatus(propertyId, validated, actor);
+        const updated = await repository.changePropertyStatus(propertyId, validated, actor);
         res.json(updated);
       } catch (err) {
         next(err);
@@ -162,10 +166,10 @@ export function createPropertiesRouter(
     '/properties/:id/images',
     requireAuth,
     requirePermission('property.read'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const propertyId = String(req.params.id);
-        const images = repository.listPropertyImages(propertyId);
+        const images = await repository.listPropertyImages(propertyId);
         res.json({
           meta: repository.getPersistenceMeta(),
           images,
@@ -181,12 +185,12 @@ export function createPropertiesRouter(
     express.json({ limit: '8mb' }),
     requireAuth,
     requirePermission('property.image.manage'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
         const propertyId = String(req.params.id);
         const validated = validateImageUpload(req.body);
-        const images = repository.addPropertyImage(propertyId, validated, actor);
+        const images = await repository.addPropertyImage(propertyId, validated, actor);
         res.status(201).json({
           meta: repository.getPersistenceMeta(),
           images,
@@ -201,12 +205,12 @@ export function createPropertiesRouter(
     '/properties/:id/images/:imageId/primary',
     requireAuth,
     requirePermission('property.image.manage'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
         const propertyId = String(req.params.id);
         const imageId = String(req.params.imageId);
-        const images = repository.setPrimaryPropertyImage(propertyId, imageId, actor);
+        const images = await repository.setPrimaryPropertyImage(propertyId, imageId, actor);
         res.json({
           meta: repository.getPersistenceMeta(),
           images,
@@ -221,12 +225,12 @@ export function createPropertiesRouter(
     '/properties/:id/images/:imageId',
     requireAuth,
     requirePermission('property.image.manage'),
-    (req: AuthenticatedRequest, res, next) => {
+    async (req: AuthenticatedRequest, res, next) => {
       try {
         const actor = extractActor(req);
         const propertyId = String(req.params.id);
         const imageId = String(req.params.imageId);
-        const images = repository.deletePropertyImage(propertyId, imageId, actor);
+        const images = await repository.deletePropertyImage(propertyId, imageId, actor);
         res.json({
           meta: repository.getPersistenceMeta(),
           images,

@@ -11,48 +11,51 @@ import type {
   UpdatePropertyInput,
   UploadPropertyImageInput,
 } from '../types/property.ts';
+import type { Awaitable } from './types.ts';
 
 /**
  * Persistence boundary for Stage 2 Property Management.
- * Once PostgreSQL (Cloud SQL) is provisioned and schema decisions are finalized,
- * a PostgreSQL implementation using server/db/migrations/0001_stage2_property_management_proposal.sql
- * replaces the Stage 2 non-persistent preview store without changing route/UI contracts.
+ * Supports both synchronous preview stores and asynchronous PostgreSQL adapters
+ * without changing route/UI contracts.
  */
 export interface PropertyRepository {
   getPersistenceMeta(): PersistenceMetadata;
-  listOwners(options?: { search?: string; simulateEmpty?: boolean }): OwnerSummaryRecord[];
-  getOwnerById(ownerId: string, options?: { simulateEmpty?: boolean }): OwnerSummaryRecord | null;
-  listProperties(query: PropertyListQuery): PropertyListResponse;
-  getPropertyDetails(propertyId: string, actor: ActorContext): PropertyDetailResponse;
+  listOwners(options?: { search?: string; simulateEmpty?: boolean }): Awaitable<OwnerSummaryRecord[]>;
+  getOwnerById(
+    ownerId: string,
+    options?: { simulateEmpty?: boolean },
+  ): Awaitable<OwnerSummaryRecord | null>;
+  listProperties(query: PropertyListQuery): Awaitable<PropertyListResponse>;
+  getPropertyDetails(propertyId: string, actor: ActorContext): Awaitable<PropertyDetailResponse>;
   createProperty(
     input: CreatePropertyInput,
     actor: ActorContext,
     options?: { simulateEmptyOwners?: boolean },
-  ): PropertyDetailResponse;
+  ): Awaitable<PropertyDetailResponse>;
   updateProperty(
     propertyId: string,
     input: UpdatePropertyInput,
     actor: ActorContext,
-  ): PropertyDetailResponse;
+  ): Awaitable<PropertyDetailResponse>;
   changePropertyStatus(
     propertyId: string,
     input: ChangePropertyStatusInput,
     actor: ActorContext,
-  ): PropertyDetailResponse;
-  listPropertyImages(propertyId: string): PropertyImageRecord[];
+  ): Awaitable<PropertyDetailResponse>;
+  listPropertyImages(propertyId: string): Awaitable<PropertyImageRecord[]>;
   addPropertyImage(
     propertyId: string,
     input: UploadPropertyImageInput,
     actor: ActorContext,
-  ): PropertyImageRecord[];
+  ): Awaitable<PropertyImageRecord[]>;
   setPrimaryPropertyImage(
     propertyId: string,
     imageId: string,
     actor: ActorContext,
-  ): PropertyImageRecord[];
+  ): Awaitable<PropertyImageRecord[]>;
   deletePropertyImage(
     propertyId: string,
     imageId: string,
     actor: ActorContext,
-  ): PropertyImageRecord[];
+  ): Awaitable<PropertyImageRecord[]>;
 }

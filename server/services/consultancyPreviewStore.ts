@@ -1177,6 +1177,41 @@ export function createConsultancyPreviewStore(options?: {
     return candidates;
   }
 
+  function getOwnerSummaryById(
+    ownerId: string,
+    opts?: { simulateEmpty?: boolean },
+  ): OwnerSummaryRecord | null {
+    if (opts?.simulateEmpty) return null;
+    const owner = owners.find((o) => o.ownerId === ownerId);
+    return owner ? toOwnerSummary(owner) : null;
+  }
+
+  function getSortedPropertyImages(propertyId: string): PropertyImageRecord[] {
+    findPropertyOrThrow(propertyId);
+    return images
+      .filter((img) => img.propertyId === propertyId)
+      .sort((a, b) => a.displayOrder - b.displayOrder);
+  }
+
+  function buildPropertyOwnersResponse(
+    propertyId: string,
+    actor: OwnerActorContext,
+  ): PropertyOwnerAssociationsResponse {
+    const prop = findPropertyOrThrow(propertyId);
+    const history = sortAssociationsChronologically(
+      ownerProperties.filter((op) => op.propertyId === propertyId),
+    ).map((row) => hydrateOwnerPropertyRecord(row, actor));
+
+    return {
+      meta: PERSISTENCE_META,
+      propertyId: prop.propertyId,
+      propertyReference: prop.propertyReference,
+      propertyTitle: prop.propertyTitle,
+      currentOwners: history.filter((item) => item.associationStatus === 'Active'),
+      history,
+    };
+  }
+
   return {
     // ------------------------------------------------------------------------
     // Shared Persistence Metadata
@@ -1207,9 +1242,7 @@ export function createConsultancyPreviewStore(options?: {
     },
 
     getOwnerById(ownerId: string, opts): OwnerSummaryRecord | null {
-      if (opts?.simulateEmpty) return null;
-      const owner = owners.find((o) => o.ownerId === ownerId);
-      return owner ? toOwnerSummary(owner) : null;
+      return getOwnerSummaryById(ownerId, opts);
     },
 
     listProperties(query: PropertyListQuery): PropertyListResponse {
@@ -1321,7 +1354,7 @@ export function createConsultancyPreviewStore(options?: {
       actor: ActorContext,
       opts?: { simulateEmptyOwners?: boolean },
     ): PropertyDetailResponse {
-      const ownerSummary = this.getOwnerById(input.ownerId, {
+      const ownerSummary = getOwnerSummaryById(input.ownerId, {
         simulateEmpty: opts?.simulateEmptyOwners,
       });
       if (!ownerSummary || ownerSummary.ownerStatus !== 'Active') {
@@ -1457,7 +1490,7 @@ export function createConsultancyPreviewStore(options?: {
       const todayDate = nowIso.slice(0, 10);
 
       if (input.ownerId) {
-        const nextOwner = this.getOwnerById(input.ownerId);
+        const nextOwner = getOwnerSummaryById(input.ownerId);
         if (!nextOwner) {
           throw new AppError(
             400,
@@ -1640,10 +1673,7 @@ export function createConsultancyPreviewStore(options?: {
     },
 
     listPropertyImages(propertyId: string): PropertyImageRecord[] {
-      findPropertyOrThrow(propertyId);
-      return images
-        .filter((img) => img.propertyId === propertyId)
-        .sort((a, b) => a.displayOrder - b.displayOrder);
+      return getSortedPropertyImages(propertyId);
     },
 
     addPropertyImage(
@@ -1692,7 +1722,7 @@ export function createConsultancyPreviewStore(options?: {
         summary: `Added image metadata "${input.fileName}" (${shouldBePrimary ? 'Primary' : 'Gallery'}).`,
       });
 
-      return this.listPropertyImages(propertyId);
+      return getSortedPropertyImages(propertyId);
     },
 
     setPrimaryPropertyImage(
@@ -1721,7 +1751,7 @@ export function createConsultancyPreviewStore(options?: {
         summary: `Set "${target.fileName}" as primary property image.`,
       });
 
-      return this.listPropertyImages(propertyId);
+      return getSortedPropertyImages(propertyId);
     },
 
     deletePropertyImage(
@@ -2244,19 +2274,7 @@ export function createConsultancyPreviewStore(options?: {
       propertyId: string,
       actor: OwnerActorContext,
     ): PropertyOwnerAssociationsResponse {
-      const prop = findPropertyOrThrow(propertyId);
-      const history = sortAssociationsChronologically(
-        ownerProperties.filter((op) => op.propertyId === propertyId),
-      ).map((row) => hydrateOwnerPropertyRecord(row, actor));
-
-      return {
-        meta: PERSISTENCE_META,
-        propertyId: prop.propertyId,
-        propertyReference: prop.propertyReference,
-        propertyTitle: prop.propertyTitle,
-        currentOwners: history.filter((item) => item.associationStatus === 'Active'),
-        history,
-      };
+      return buildPropertyOwnersResponse(propertyId, actor);
     },
 
     createPropertyOwnerAssociation(
@@ -2367,7 +2385,7 @@ export function createConsultancyPreviewStore(options?: {
         summary: `Associated with ${prop.propertyReference} (${prop.propertyTitle}) as ${newAssoc.associationType} effective ${newAssoc.effectiveFrom}.`,
       });
 
-      return this.getPropertyOwners(propertyId, actor);
+      return buildPropertyOwnersResponse(propertyId, actor);
     },
 
     updatePropertyOwnerAssociation(
@@ -2446,7 +2464,7 @@ export function createConsultancyPreviewStore(options?: {
           summary: `Association with ${prop.propertyReference} (${prop.propertyTitle}) ended effective ${effectiveTo}; historical link retained.`,
         });
 
-        return this.getPropertyOwners(propertyId, actor);
+        return buildPropertyOwnersResponse(propertyId, actor);
       }
 
       // action === 'update'
@@ -2500,7 +2518,7 @@ export function createConsultancyPreviewStore(options?: {
         summary: `Updated association role/notes on ${prop.propertyReference} (${prop.propertyTitle}).`,
       });
 
-      return this.getPropertyOwners(propertyId, actor);
+      return buildPropertyOwnersResponse(propertyId, actor);
     },
   };
 }

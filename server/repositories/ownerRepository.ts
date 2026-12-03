@@ -14,16 +14,17 @@ import type {
   UpdateOwnerPropertyAssociationInput,
 } from '../types/owner.ts';
 import type { PersistenceMetadata } from '../types/property.ts';
+import type { Awaitable } from './types.ts';
 
 /**
  * Persistence boundary for Stage 3 Owner and Seller Management.
  * Shares underlying Party / Owner / OwnerProperty / Property state with PropertyRepository.
- * Ready to be swapped for a PostgreSQL adapter once Cloud SQL is provisioned.
+ * Supports both synchronous preview stores and asynchronous PostgreSQL adapters.
  */
 export interface OwnerRepository {
   getPersistenceMeta(): PersistenceMetadata;
-  listOwnersDetailed(query: OwnerListQuery, actor: OwnerActorContext): OwnerListResponse;
-  getOwnerDetails(ownerId: string, actor: OwnerActorContext): OwnerDetailResponse;
+  listOwnersDetailed(query: OwnerListQuery, actor: OwnerActorContext): Awaitable<OwnerListResponse>;
+  getOwnerDetails(ownerId: string, actor: OwnerActorContext): Awaitable<OwnerDetailResponse>;
   checkDuplicateParties(params: {
     displayName?: string;
     firstName?: string;
@@ -32,42 +33,42 @@ export interface OwnerRepository {
     primaryPhone?: string;
     primaryEmail?: string;
     excludePartyId?: string;
-  }): DuplicatePartyCandidate[];
-  createOwner(input: CreateOwnerInput, actor: OwnerActorContext): OwnerDetailResponse;
+  }): Awaitable<DuplicatePartyCandidate[]>;
+  createOwner(input: CreateOwnerInput, actor: OwnerActorContext): Awaitable<OwnerDetailResponse>;
   updateOwner(
     ownerId: string,
     input: UpdateOwnerInput,
     actor: OwnerActorContext,
-  ): OwnerDetailResponse;
+  ): Awaitable<OwnerDetailResponse>;
   changeOwnerStatus(
     ownerId: string,
     input: ChangeOwnerStatusInput,
     actor: OwnerActorContext,
-  ): OwnerDetailResponse;
+  ): Awaitable<OwnerDetailResponse>;
   getOwnerProperties(
     ownerId: string,
     actor: OwnerActorContext,
-  ): {
+  ): Awaitable<{
     meta: PersistenceMetadata;
     ownerId: string;
     ownerReference: string;
     currentProperties: OwnerPropertySummary[];
     ownershipHistory: OwnerPropertySummary[];
-  };
-  listPropertiesForAssociation(search?: string): PropertyLookupOption[];
+  }>;
+  listPropertiesForAssociation(search?: string): Awaitable<PropertyLookupOption[]>;
   getPropertyOwners(
     propertyId: string,
     actor: OwnerActorContext,
-  ): PropertyOwnerAssociationsResponse;
+  ): Awaitable<PropertyOwnerAssociationsResponse>;
   createPropertyOwnerAssociation(
     propertyId: string,
     input: CreateOwnerPropertyAssociationInput,
     actor: OwnerActorContext,
-  ): PropertyOwnerAssociationsResponse;
+  ): Awaitable<PropertyOwnerAssociationsResponse>;
   updatePropertyOwnerAssociation(
     propertyId: string,
     associationId: string,
     input: UpdateOwnerPropertyAssociationInput,
     actor: OwnerActorContext,
-  ): PropertyOwnerAssociationsResponse;
+  ): Awaitable<PropertyOwnerAssociationsResponse>;
 }
