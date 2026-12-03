@@ -191,9 +191,9 @@ export interface PropertyListItem {
 }
 
 export interface PersistenceMetadata {
-  persistenceMode: 'preview-non-persistent';
-  databaseConnected: false;
-  objectStorageConfigured: false;
+  persistenceMode: 'preview-non-persistent' | 'postgresql';
+  databaseConnected: boolean;
+  objectStorageConfigured: boolean;
   notice: string;
 }
 

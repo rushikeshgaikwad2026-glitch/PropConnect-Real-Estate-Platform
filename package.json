@@ -7,7 +7,7 @@
   ],
   "scripts": {
     "dev": "tsx server/index.ts",
-    "build": "npm run build --workspace=client && ./client/node_modules/.bin/tsc --noEmit -p server/tsconfig.json",
+    "build": "npm run build --workspace=client && npx tsc --noEmit -p server/tsconfig.json",
     "lint": "npm run lint --workspace=client",
     "test": "tsx --test server/tests/*.test.ts",
     "start": "NODE_ENV=production tsx server/index.ts",
@@ -16,8 +16,14 @@
   "dependencies": {
     "@tailwindcss/vite": "^4.2.2",
     "@types/express": "^5.0.6",
+    "dotenv": "^18.0.10",
     "express": "^5.2.1",
+    "pg": "^8.23.1",
     "tailwindcss": "^4.2.2",
     "tsx": "^4.21.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.0.2"
   }
 }
