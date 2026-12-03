@@ -742,7 +742,7 @@ export async function seedDemoData(
           version, created_at, created_by_user_id
         )
         SELECT
-          $1, $2, $3, $4, $5,
+          $1, $2, $3::VARCHAR(50), $4, $5,
           $6, $7, $8,
           $9, $10, $11, $12,
           $13, $14, $15
@@ -750,7 +750,7 @@ export async function seedDemoData(
           SELECT 1 FROM owner existing
           WHERE existing.owner_id = $1
              OR existing.party_id = $2
-             OR existing.owner_reference = $3
+             OR existing.owner_reference = $3::VARCHAR(50)
         )`,
         [
           o.ownerId,
@@ -786,7 +786,7 @@ export async function seedDemoData(
           property_status, source_notes, version, created_at, created_by_user_id
         )
         SELECT
-          $1, $2, $3, $4, $5,
+          $1, $2::VARCHAR(50), $3, $4, $5,
           $6, $7, $8, $9, $10, $11, $12, $13,
           $14, $15, $16, $17, $18, $19,
           $20, $21, $22, $23, $24,
@@ -795,7 +795,7 @@ export async function seedDemoData(
           $34, $35, $36, $37, $38
         WHERE NOT EXISTS (
           SELECT 1 FROM property existing
-          WHERE existing.property_id = $1 OR existing.property_reference = $2
+          WHERE existing.property_id = $1 OR existing.property_reference = $2::VARCHAR(50)
         )`,
         [
           prop.propertyId,
@@ -852,12 +852,12 @@ export async function seedDemoData(
         SELECT
           $1, $2, $3, $4,
           $5, $6, $7, $8,
-          $9, $10, $11, $12
+          $9::VARCHAR(30), $10, $11, $12
         WHERE NOT EXISTS (
           SELECT 1 FROM owner_property existing
           WHERE existing.owner_property_id = $1
              OR (
-               $9 = 'Active'
+               $9::VARCHAR(30) = 'Active'
                AND existing.property_id = $2
                AND existing.association_status = 'Active'
                AND (existing.owner_id = $3 OR ($8 = TRUE AND existing.is_primary_contact = TRUE))
